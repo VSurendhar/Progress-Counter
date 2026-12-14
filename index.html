@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#10131a" />
+  <title>Time Passed — Progress Grid</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
+    :root {
+      --bg: #10131a;
+      --surface: #171c25;
+      --surface-2: #1d2430;
+      --text: #edf3ff;
+      --muted: #97a4b8;
+      --line: rgba(221, 231, 255, .13);
+      --active: #6ea8ff;
+      --active-soft: rgba(110, 168, 255, .18);
+      --today: #ffffff;
+      --shadow: rgba(0,0,0,.28);
+    }
+    * { box-sizing: border-box; }
+    html { color-scheme: dark; }
+    body { margin: 0; min-width: 320px; background: var(--bg); color: var(--text); font-family: "Space Grotesk", system-ui, sans-serif; }
+    body::before { content: ""; position: fixed; inset: 0; pointer-events: none; background: radial-gradient(circle at 8% -20%, var(--active-soft), transparent 30rem), radial-gradient(circle at 92% 120%, var(--active-soft), transparent 27rem); }
+    .page { position: relative; width: min(1160px, calc(100% - 40px)); margin: 0 auto; padding: 42px 0 56px; }
+    header { display: flex; justify-content: space-between; gap: 28px; align-items: flex-start; padding-bottom: 36px; border-bottom: 1px solid var(--line); }
+    .overline, .date-line, .label, .grid-caption, .skin-name { font-family: "DM Mono", monospace; letter-spacing: .08em; text-transform: uppercase; }
+    .overline { margin: 0 0 10px; color: var(--active); font-size: 11px; }
+    h1 { margin: 0; max-width: 590px; font-size: clamp(39px, 6vw, 76px); line-height: .93; letter-spacing: -.06em; font-weight: 600; }
+    .date-line { margin: 19px 0 0; font-size: 12px; color: var(--muted); }
+    .skins { min-width: 228px; }
+    .skin-heading { display: block; margin: 2px 0 10px; color: var(--muted); font-size: 12px; }
+    .skin-options { display: flex; flex-wrap: wrap; gap: 8px; }
+    .skin { width: 32px; height: 32px; padding: 4px; border-radius: 50%; border: 1px solid transparent; background: transparent; cursor: pointer; }
+    .skin:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
+    .skin[aria-pressed="true"] { border-color: var(--text); }
+    .skin i { display: block; width: 100%; height: 100%; border-radius: 50%; background: var(--dot); }
+    .skin[data-skin="midnight"] { --dot:#6ea8ff; } .skin[data-skin="forest"] { --dot:#54d69b; } .skin[data-skin="violet"] { --dot:#ad8cff; } .skin[data-skin="ember"] { --dot:#ff745d; } .skin[data-skin="arctic"] { --dot:#39cad1; }
+    main { padding-top: 34px; display: grid; gap: 22px; }
+    .panel { padding: 25px; background: color-mix(in srgb, var(--surface) 90%, transparent); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 18px 42px var(--shadow); }
+    .topline { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+    .label { color: var(--muted); font-size: 12px; }
+    .fraction { color: var(--active); font: 500 13px "DM Mono", monospace; white-space: nowrap; }
+    .value { margin: 20px 0 5px; font-size: clamp(38px, 5vw, 62px); line-height: .9; letter-spacing: -.06em; font-weight: 600; }
+    .description { margin: 0 0 23px; color: var(--muted); font-size: 15px; }
+    .progress-line { height: 3px; width: 100%; margin-bottom: 22px; overflow: hidden; background: var(--line); border-radius: 999px; }
+    .progress-line b { display: block; height: 100%; width: var(--pct); background: var(--active); box-shadow: 0 0 16px var(--active); }
+    .grid { display: grid; gap: 6px; }
+    .month-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    .year-grid { grid-template-columns: repeat(31, minmax(0, 1fr)); gap: 4px; }
+    .cell { aspect-ratio: 1; min-width: 0; border-radius: 3px; background: var(--surface-2); }
+    .cell.done { background: var(--active); box-shadow: 0 0 9px color-mix(in srgb, var(--active) 58%, transparent); }
+    .cell.today { background: var(--today); box-shadow: 0 0 0 2px var(--active), 0 0 14px var(--active); }
+    .grid-caption { margin: 16px 0 0; color: var(--muted); font-size: 11px; }
+    .mini-row { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+    .month-panel .grid { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 8px; }
+    .month-panel .cell { border-radius: 5px; }
+    .legend { display: flex; flex-wrap: wrap; gap: 15px; margin-top: 18px; color: var(--muted); font: 11px "DM Mono", monospace; }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .legend i { width: 9px; height: 9px; border-radius: 2px; background: var(--surface-2); }
+    .legend .done-key { background: var(--active); } .legend .today-key { background: var(--today); outline: 1px solid var(--active); }
+    footer { margin-top: 24px; color: var(--muted); font: 11px "DM Mono", monospace; }
+    @media (max-width: 700px) { .page { width: min(100% - 28px, 1160px); padding-top: 28px; } header { display: block; } .skins { margin-top: 26px; } .panel { padding: 20px; } .year-grid { grid-template-columns: repeat(20, minmax(0,1fr)); } .mini-row { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <div>
+        <p class="overline">Calendar / live progress</p>
+        <h1>Time passed,<br>made visible.</h1>
+        <p class="date-line" id="today-date" aria-live="polite"></p>
+      </div>
+      <div class="skins" aria-label="Choose a color skin">
+        <span class="skin-heading skin-name" id="skin-name">Midnight skin</span>
+        <div class="skin-options">
+          <button class="skin" data-skin="midnight" aria-label="Use Midnight skin" aria-pressed="true"><i></i></button>
+          <button class="skin" data-skin="forest" aria-label="Use Forest skin" aria-pressed="false"><i></i></button>
+          <button class="skin" data-skin="violet" aria-label="Use Violet skin" aria-pressed="false"><i></i></button>
+          <button class="skin" data-skin="ember" aria-label="Use Ember skin" aria-pressed="false"><i></i></button>
+          <button class="skin" data-skin="arctic" aria-label="Use Arctic skin" aria-pressed="false"><i></i></button>
+        </div>
+      </div>
+    </header>
+    <main>
+      <section class="panel" aria-labelledby="day-title">
+        <div class="topline"><span class="label" id="day-title">This month, day by day</span><span class="fraction" id="day-fraction"></span></div>
+        <p class="value" id="day-value"></p><p class="description" id="day-description"></p>
+        <div class="progress-line" id="day-line"><b></b></div><div class="grid month-grid" id="day-grid" aria-label="Days in current month"></div>
+        <p class="grid-caption">Each square is one calendar day</p>
+      </section>
+      <div class="mini-row">
+        <section class="panel month-panel" aria-labelledby="month-title">
+          <div class="topline"><span class="label" id="month-title">This year, month by month</span><span class="fraction" id="month-fraction"></span></div>
+          <p class="value" id="month-value"></p><p class="description" id="month-description"></p>
+          <div class="progress-line" id="month-line"><b></b></div><div class="grid" id="month-grid" aria-label="Months in current year"></div>
+          <p class="grid-caption">One square for each month</p>
+        </section>
+        <section class="panel" aria-labelledby="year-title">
+          <div class="topline"><span class="label" id="year-title">This year, day by day</span><span class="fraction" id="year-fraction"></span></div>
+          <p class="value" id="year-value"></p><p class="description" id="year-description"></p>
+          <div class="progress-line" id="year-line"><b></b></div><div class="grid year-grid" id="year-grid" aria-label="Days in current year"></div>
+          <p class="grid-caption">One square for each day of the year</p>
+        </section>
+      </div>
+    </main>
+    <footer>Live calendar math · updates automatically at midnight</footer>
+  </div>
+  <script>
+    const skins = {
+      midnight: { name: 'Midnight', bg:'#10131a', surface:'#171c25', surface2:'#1d2430', text:'#edf3ff', muted:'#97a4b8', line:'rgba(221,231,255,.13)', active:'#6ea8ff', soft:'rgba(110,168,255,.18)', today:'#ffffff', shadow:'rgba(0,0,0,.28)' },
+      forest: { name: 'Forest', bg:'#0d1b17', surface:'#13251f', surface2:'#1a3229', text:'#effff8', muted:'#9ebbae', line:'rgba(216,255,236,.13)', active:'#54d69b', soft:'rgba(84,214,155,.18)', today:'#ffffff', shadow:'rgba(0,0,0,.30)' },
+      violet: { name: 'Violet', bg:'#17121f', surface:'#211a2d', surface2:'#30243f', text:'#faf2ff', muted:'#c2b0d1', line:'rgba(246,230,255,.14)', active:'#ad8cff', soft:'rgba(173,140,255,.19)', today:'#ffffff', shadow:'rgba(0,0,0,.30)' },
+      ember: { name: 'Ember', bg:'#211313', surface:'#301b1a', surface2:'#452321', text:'#fff3ef', muted:'#d4aaa2', line:'rgba(255,228,218,.14)', active:'#ff745d', soft:'rgba(255,116,93,.18)', today:'#ffffff', shadow:'rgba(0,0,0,.31)' },
+      arctic: { name: 'Arctic', bg:'#081a22', surface:'#0e2730', surface2:'#143943', text:'#e9fbff', muted:'#9ec7cc', line:'rgba(216,249,255,.14)', active:'#39cad1', soft:'rgba(57,202,209,.18)', today:'#ffffff', shadow:'rgba(0,0,0,.31)' }
+    };
+    const root = document.documentElement;
+    function renderGrid(target, total, completed, current, label) {
+      target.replaceChildren(...Array.from({length: total}, (_, i) => {
+        const cell = document.createElement('span'); cell.className = 'cell' + (i < completed ? ' done' : '') + (i === current - 1 ? ' today' : ''); cell.title = `${label} ${i + 1}`; return cell;
+      }));
+    }
+    function setLine(id, percent) { document.querySelector(`#${id}`).style.setProperty('--pct', `${percent}%`); }
+    function renderTime() {
+      const now = new Date(); const year = now.getFullYear(); const month = now.getMonth(); const date = now.getDate();
+      const daysInMonth = new Date(year, month + 1, 0).getDate(); const start = new Date(year, 0, 0); const dayOfYear = Math.floor((now - start) / 86400000);
+      const totalYearDays = new Date(year, 1, 29).getMonth() === 1 ? 366 : 365; const monthNum = month + 1;
+      document.getElementById('today-date').textContent = new Intl.DateTimeFormat(undefined, { weekday:'long', month:'long', day:'numeric', year:'numeric' }).format(now);
+      document.getElementById('day-value').textContent = `${date} / ${daysInMonth}`; document.getElementById('day-fraction').textContent = `${Math.round(date / daysInMonth * 100)}%`; document.getElementById('day-description').textContent = `${daysInMonth - date} ${daysInMonth - date === 1 ? 'day' : 'days'} remaining in ${new Intl.DateTimeFormat(undefined, {month:'long'}).format(now)}`; setLine('day-line', date / daysInMonth * 100); renderGrid(document.getElementById('day-grid'), daysInMonth, date - 1, date, 'Day');
+      document.getElementById('month-value').textContent = `${monthNum} / 12`; document.getElementById('month-fraction').textContent = `${Math.round(monthNum / 12 * 100)}%`; document.getElementById('month-description').textContent = `${12 - monthNum} ${12 - monthNum === 1 ? 'month' : 'months'} remaining in ${year}`; setLine('month-line', monthNum / 12 * 100); renderGrid(document.getElementById('month-grid'), 12, monthNum - 1, monthNum, 'Month');
+      document.getElementById('year-value').textContent = `${dayOfYear} / ${totalYearDays}`; document.getElementById('year-fraction').textContent = `${Math.round(dayOfYear / totalYearDays * 100)}%`; document.getElementById('year-description').textContent = `${totalYearDays - dayOfYear} ${totalYearDays - dayOfYear === 1 ? 'day' : 'days'} remaining in ${year}`; setLine('year-line', dayOfYear / totalYearDays * 100); renderGrid(document.getElementById('year-grid'), totalYearDays, dayOfYear - 1, dayOfYear, 'Day of year');
+    }
+    function applySkin(key) { const skin = skins[key]; Object.entries(skin).forEach(([key, value]) => { if (key !== 'name') root.style.setProperty(`--${key === 'surface2' ? 'surface-2' : key === 'soft' ? 'active-soft' : key}`, value); }); document.getElementById('skin-name').textContent = `${skin.name} skin`; document.querySelectorAll('.skin').forEach(button => button.setAttribute('aria-pressed', button.dataset.skin === key)); localStorage.setItem('time-grid-skin', key); }
+    document.querySelectorAll('.skin').forEach(button => button.addEventListener('click', () => applySkin(button.dataset.skin)));
+    renderTime(); applySkin(localStorage.getItem('time-grid-skin') || 'midnight');
+    setTimeout(() => { renderTime(); setInterval(renderTime, 86400000); }, 86400000 - (Date.now() % 86400000) + 1000);
+  </script>
+</body>
+</html>
